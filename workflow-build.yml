@@ -1,6 +1,5 @@
 name: Build installateurs
-on:
-  push:
+on:.github/workflows/build.yml  push:
   workflow_dispatch:
 
 jobs:
