@@ -1,0 +1,44 @@
+name: Build installateurs
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --target OsirisPanning_VST3
+      - name: Créer l'installateur .exe
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $vst = Get-ChildItem build/OsirisPanning_artefacts -Recurse -Directory -Filter *.vst3 | Select-Object -First 1
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DSrcDir=$($vst.FullName)" installer\windows.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: INSTALLATEUR-Windows
+          path: installer/Installer-General-Osiris-panning-Windows.exe
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --target OsirisPanning_VST3
+      - name: Créer l'installateur .pkg
+        run: |
+          VST=$(find build/OsirisPanning_artefacts -type d -name "*.vst3" | head -1)
+          mkdir -p root
+          cp -R "$VST" root/
+          pkgbuild --root root --identifier com.inzatools.generalosirispanning --version 1.0.0 \
+                   --install-location /Library/Audio/Plug-Ins/VST3 Installer-General-Osiris-panning-Mac.pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: INSTALLATEUR-Mac
+          path: Installer-General-Osiris-panning-Mac.pkg
